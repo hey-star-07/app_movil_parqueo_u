@@ -3,130 +3,137 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/date_formatter.dart';
-import '../../../../shared/widgets/plate_badge.dart';
-import '../../../../shared/widgets/status_pill.dart';
 import '../../models/sancion.dart';
 
 class SancionCard extends StatelessWidget {
   final Sancion sancion;
-  final VoidCallback? onResolve;
-
-  const SancionCard({
-    super.key,
-    required this.sancion,
-    this.onResolve,
-  });
+  const SancionCard({super.key, required this.sancion});
 
   @override
   Widget build(BuildContext context) {
-    final color = sancion.activa ? AppColors.error : AppColors.success;
+    final activa = sancion.activa;
+    final color = activa ? AppColors.error : AppColors.success;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(
-          color: sancion.activa
-              ? AppColors.error.withValues(alpha: 0.4)
-              : AppColors.borderLight,
-        ),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: color, width: 1.4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              if (sancion.placa != null && sancion.placa!.isNotEmpty) ...[
-                PlateBadge(placa: sancion.placa!, compact: true),
-                const SizedBox(width: 8),
-              ],
+              Icon(
+                activa ? Icons.gavel : Icons.check_circle,
+                color: color,
+                size: 26,
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  sancion.tipoSancion.replaceAll('_', ' '),
-                  style: const TextStyle(
-                    fontSize: 14,
+                  sancion.tipoSancion,
+                  style: TextStyle(
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: color,
                   ),
                 ),
               ),
-              StatusPill(label: sancion.estado, color: color),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: color, width: 1),
+                ),
+                child: Text(
+                  activa ? 'ACTIVA' : 'RESUELTA',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
-          if (sancion.esReincidencia) ...[
-            const SizedBox(height: AppSpacing.sm),
-            const StatusPill(
-              label: 'REINCIDENCIA · Flujo de suspensión/retiro',
-              color: AppColors.accent,
-              icon: Icons.repeat,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          if (sancion.usuarioNombre != null &&
-              sancion.usuarioNombre!.isNotEmpty)
+          if (sancion.tipoSancionDescripcion != null) ...[
+            const SizedBox(height: 6),
             Text(
-              'Usuario: ${sancion.usuarioNombre}',
+              sancion.tipoSancionDescripcion!,
               style: const TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
               ),
             ),
-          const SizedBox(height: 4),
-          Text(
-            sancion.motivo,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
+          ],
+          if (sancion.infraccionCodigo != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: AppColors.warning),
+              ),
+              child: Text(
+                'Infracción ${sancion.infraccionCodigo}'
+                '${sancion.infraccionDescripcion != null ? ' · ${sancion.infraccionDescripcion}' : ''}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textPrimary,
+                ),
+              ),
             ),
-          ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          const Divider(height: 1),
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
-              if (sancion.fechaInicio != null)
-                Text(
-                  'Inicio: ${DateFormatter.date(sancion.fechaInicio)}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
-                  ),
+              const Icon(Icons.calendar_today,
+                  size: 14, color: AppColors.textSecondary),
+              const SizedBox(width: 4),
+              Text(
+                'Aplicada: ${DateFormatter.dateTime(sancion.fechaSancion)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
                 ),
-              if (sancion.fechaFin != null) ...[
-                const SizedBox(width: 12),
+              ),
+            ],
+          ),
+          if (sancion.fechaResolucion != null) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(Icons.check_circle,
+                    size: 14, color: AppColors.success),
+                const SizedBox(width: 4),
                 Text(
-                  'Fin: ${DateFormatter.date(sancion.fechaFin)}',
+                  'Resuelta: ${DateFormatter.dateTime(sancion.fechaResolucion)}',
                   style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    color: AppColors.success,
                   ),
                 ),
               ],
-            ],
-          ),
-          if (sancion.resolucion != null && sancion.resolucion!.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'Resolución: ${sancion.resolucion}',
-                style: const TextStyle(fontSize: 12),
-              ),
             ),
           ],
-          if (onResolve != null && sancion.activa) ...[
-            const SizedBox(height: AppSpacing.sm),
-            const Divider(height: 1),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: onResolve,
-                icon: const Icon(Icons.check_circle_outline, size: 18),
-                label: const Text('Resolver / Levantar sanción'),
+          if (sancion.observacion != null &&
+              sancion.observacion!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              sancion.observacion!,
+              style: const TextStyle(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: AppColors.textSecondary,
               ),
             ),
           ],

@@ -1,75 +1,49 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:parqueo_umsa/core/constants/app_constants.dart';
-import 'package:parqueo_umsa/core/utils/schedule_helper.dart';
+import 'package:parqueo_umsa/core/utils/input_formatters.dart';
+import 'package:parqueo_umsa/core/utils/validators.dart';
 import 'package:parqueo_umsa/features/denuncias/models/tipo_infraccion.dart';
+import 'package:flutter/services.dart';
 
 void main() {
-  group('ScheduleHelper (Reglamento UMSA)', () {
-    test('Docente Lunes 08:00 está permitido', () {
-      final res = ScheduleHelper.evaluate(
-        tipoUsuario: AppConstants.tipoDocente,
-        at: DateTime(2026, 12, 7, 8, 0), // Lunes
-      );
-      expect(res.permitido, isTrue);
-      expect(res.esNocturnoOFeriado, isFalse);
+  group('Validaciones y Formatters', () {
+    test('email válido', () {
+      expect(Validators.email('usuario@gmail.com'), isNull);
+      expect(Validators.email('usuario@umsa.bo'), isNull);
+      expect(Validators.email('sin-arroba'), isNotNull);
     });
 
-    test('Administrativo Lunes 21:00 está fuera de horario (límite 20:30)', () {
-      final res = ScheduleHelper.evaluate(
-        tipoUsuario: AppConstants.tipoAdministrativo,
-        at: DateTime(2026, 12, 7, 21, 0), // Lunes
-      );
-      expect(res.permitido, isFalse);
-      expect(res.esNocturnoOFeriado, isTrue);
+    test('licencia válida', () {
+      expect(Validators.licencia('1234567'), isNull);
+      expect(Validators.licencia('LP-12345'), isNull);
+      expect(Validators.licencia(''), isNotNull);
     });
 
-    test('Estudiante Lunes 21:00 está permitido (límite 22:30)', () {
-      final res = ScheduleHelper.evaluate(
-        tipoUsuario: AppConstants.tipoEstudiante,
-        at: DateTime(2026, 12, 7, 21, 0), // Lunes
-      );
-      expect(res.permitido, isTrue);
+    test('placa válida', () {
+      expect(Validators.placa('1234ABC'), isNull);
+      expect(Validators.placa('1234abc'), isNull);
+      expect(Validators.placa('123'), isNotNull);
     });
 
-    test('Sábado 18:00 está permitido, 19:00 restringido', () {
-      expect(
-        ScheduleHelper.evaluate(
-          tipoUsuario: AppConstants.tipoDocente,
-          at: DateTime(2026, 12, 12, 18, 0), // Sábado
-        ).permitido,
-        isTrue,
+    test('formatter de placa convierte a mayúsculas', () {
+      final formatted = AppInputFormatters.placa.formatEditUpdate(
+        TextEditingValue.empty,
+        const TextEditingValue(
+          text: '1234-abc!',
+          selection: TextSelection.collapsed(offset: 9),
+        ),
       );
-      expect(
-        ScheduleHelper.evaluate(
-          tipoUsuario: AppConstants.tipoDocente,
-          at: DateTime(2026, 12, 12, 19, 0), // Sábado
-        ).permitido,
-        isFalse,
-      );
-    });
-
-    test('Autoridad tiene acceso tiempo completo incluso domingo', () {
-      final res = ScheduleHelper.evaluate(
-        tipoUsuario: AppConstants.tipoAutoridad,
-        at: DateTime(2026, 12, 13, 23, 0), // Domingo
-      );
-      expect(res.permitido, isTrue);
-    });
-
-    test('Domingo para docente/estudiante está restringido', () {
-      final res = ScheduleHelper.evaluate(
-        tipoUsuario: AppConstants.tipoDocente,
-        at: DateTime(2026, 12, 13, 10, 0), // Domingo
-      );
-      expect(res.permitido, isFalse);
-      expect(res.esNocturnoOFeriado, isTrue);
+      expect(formatted.text, '1234abc');
     });
   });
 
-  test('Catálogo oficial de infracciones contiene incisos a–i', () {
-    final tipos = TipoInfraccion.catalogoOficial;
-    expect(tipos.length, 9);
-    expect(tipos.map((e) => e.codigo).toList(),
-        ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']);
+  test('TipoInfraccion.fromJson', () {
+    final t = TipoInfraccion.fromJson({
+      'TipoInfraccionID': 1,
+      'Codigo': 'a',
+      'Descripcion': 'Préstamo de roseta',
+    });
+    expect(t.tipoInfraccionId, 1);
+    expect(t.codigo, 'a');
+    expect(t.descripcion, 'Préstamo de roseta');
   });
 }

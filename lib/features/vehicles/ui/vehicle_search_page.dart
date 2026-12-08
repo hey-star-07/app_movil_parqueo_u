@@ -5,13 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/input_formatters.dart';
-import '../../../core/utils/validators.dart';
-import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/empty_view.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/role_guard.dart';
 import '../../../shared/widgets/section_header.dart';
+import '../../auth/logic/auth_cubit.dart';
+import '../../auth/logic/auth_state.dart';
 import '../logic/vehicles_cubit.dart';
 import '../logic/vehicles_state.dart';
 import 'widgets/vehicle_card.dart';
@@ -24,8 +24,15 @@ class VehicleSearchPage extends StatefulWidget {
 }
 
 class _VehicleSearchPageState extends State<VehicleSearchPage> {
-  final _formKey = GlobalKey<FormState>();
   final _placaCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Cargar de entrada la lista de vehículos registrados
+    context.read<VehiclesCubit>().loadAll();
+  }
 
   @override
   void dispose() {
@@ -33,69 +40,77 @@ class _VehicleSearchPageState extends State<VehicleSearchPage> {
     super.dispose();
   }
 
-  void _search() {
+  void _searchExact() {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
-    context.read<VehiclesCubit>().searchByPlate(_placaCtrl.text.trim());
+    final p = _placaCtrl.text.trim();
+    if (p.isEmpty) {
+      context.read<VehiclesCubit>().loadAll();
+    } else {
+      context.read<VehiclesCubit>().searchByPlate(p);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthCubit>().state;
+    final isAdmin = auth is AuthAuthenticated &&
+        auth.user.rol == AppConstants.roleAdminSistema;
+
     return Stack(
       children: [
         Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            0,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SectionHeader(
-                title: 'Consulta de vehículos',
-                subtitle: 'Busca por placa para ver propietario, tipo y foto',
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Form(
-                key: _formKey,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        label: 'Placa',
-                        hint: 'Ej: 1234ABC',
-                        controller: _placaCtrl,
-                        prefixIcon: Icons.pin_outlined,
-                        validator: Validators.placa,
-                        inputFormatters: [
-                          AppInputFormatters.placa,
-                          AppInputFormatters.maxLength(10),
-                        ],
-                        textInputAction: TextInputAction.search,
-                        onFieldSubmitted: (_) => _search(),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    SizedBox(
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: _search,
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(56, 52),
-                        ),
-                        child: const Icon(Icons.search),
-                      ),
-                    ),
-                  ],
+              SectionHeader(
+                title: 'Vehículos Registrados',
+                subtitle: 'Búsqueda instantánea por placa, marca o propietario',
+                trailing: IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () {
+                    _placaCtrl.clear();
+                    setState(() => _query = '');
+                    context.read<VehiclesCubit>().loadAll();
+                  },
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _placaCtrl,
+                      inputFormatters: [AppInputFormatters.maxLength(30)],
+                      decoration: const InputDecoration(
+                        hintText:
+                            'Buscar al instante por placa, propietario o marca...',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: (v) {
+                        setState(() => _query = v);
+                      },
+                      onSubmitted: (_) => _searchExact(),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
               Expanded(
                 child: BlocBuilder<VehiclesCubit, VehiclesState>(
                   builder: (context, state) {
                     if (state is VehiclesLoading) {
-                      return const LoadingIndicator(message: 'Buscando...');
+                      return const LoadingIndicator(
+                          message: 'Cargando vehículos...');
                     }
                     if (state is VehicleFound) {
                       return SingleChildScrollView(
+                        padding: const EdgeInsets.only(bottom: 88),
                         child: VehicleCard(vehicle: state.vehicle),
                       );
                     }
@@ -106,13 +121,54 @@ class _VehicleSearchPageState extends State<VehicleSearchPage> {
                         icon: Icons.search_off,
                       );
                     }
-                    if (state is VehiclesError) {
-                      return ErrorView(message: state.message);
+                    if (state is VehiclesLoaded) {
+                      final q = _query.trim().toLowerCase();
+                      final filtered = state.vehicles.where((v) {
+                        return q.isEmpty ||
+                            v.placa.toLowerCase().contains(q) ||
+                            (v.propietario?.toLowerCase().contains(q) ??
+                                false) ||
+                            (v.marca?.toLowerCase().contains(q) ?? false) ||
+                            (v.modelo?.toLowerCase().contains(q) ?? false) ||
+                            (v.color?.toLowerCase().contains(q) ?? false);
+                      }).toList();
+
+                      if (filtered.isEmpty) {
+                        return const EmptyView(
+                          message: 'No hay vehículos que coincidan',
+                          icon: Icons.directions_car_outlined,
+                        );
+                      }
+
+                      return RefreshIndicator(
+                        onRefresh: () =>
+                            context.read<VehiclesCubit>().loadAll(),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 88),
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: AppSpacing.md),
+                          itemBuilder: (_, i) {
+                            final v = filtered[i];
+                            return VehicleCard(
+                              vehicle: v,
+                              onToggleStatus: isAdmin
+                                  ? () => context
+                                      .read<VehiclesCubit>()
+                                      .toggleStatus(v.vehiculoId, !v.activo)
+                                  : null,
+                            );
+                          },
+                        ),
+                      );
                     }
-                    return const EmptyView(
-                      message: 'Ingresa una placa para consultar su ficha',
-                      icon: Icons.directions_car_outlined,
-                    );
+                    if (state is VehiclesError) {
+                      return ErrorView(
+                        message: state.message,
+                        onRetry: () => context.read<VehiclesCubit>().loadAll(),
+                      );
+                    }
+                    return const SizedBox.shrink();
                   },
                 ),
               ),
@@ -125,7 +181,12 @@ class _VehicleSearchPageState extends State<VehicleSearchPage> {
             right: AppSpacing.lg,
             bottom: AppSpacing.lg,
             child: FloatingActionButton.extended(
-              onPressed: () => context.push('/admin/vehicles/new'),
+              onPressed: () async {
+                await context.push('/admin/vehicles/new');
+                if (context.mounted) {
+                  context.read<VehiclesCubit>().loadAll();
+                }
+              },
               icon: const Icon(Icons.add),
               label: const Text('Registrar vehículo'),
             ),

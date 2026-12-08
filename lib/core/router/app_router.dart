@@ -42,11 +42,9 @@ import '../../features/areas/ui/availability_page.dart';
 
 // Entry / Exit
 import '../../features/entry_exit/logic/entry_cubit.dart';
-import '../../features/entry_exit/logic/exit_cubit.dart';
 import '../../features/entry_exit/logic/inside_cubit.dart';
 import '../../features/entry_exit/logic/visitor_cubit.dart';
 import '../../features/entry_exit/ui/entry_page.dart';
-import '../../features/entry_exit/ui/exit_page.dart';
 import '../../features/entry_exit/ui/vehicles_inside_page.dart';
 import '../../features/entry_exit/ui/visitor_form_page.dart';
 
@@ -58,6 +56,11 @@ import '../../features/denuncias/ui/denuncias_list_page.dart';
 // Sanciones
 import '../../features/sanciones/logic/sanciones_cubit.dart';
 import '../../features/sanciones/ui/sanciones_page.dart';
+
+import '../../features/denuncias/ui/my_denuncias_page.dart';
+
+
+import '../../features/sanciones/ui/my_sanciones_page.dart';
 
 // Reports
 import '../../features/reports/ui/reports_page.dart';
@@ -204,14 +207,6 @@ GoRouter buildRouter() {
             redirect: (_, __) => _guard([AppConstants.roleAdminParqueo]),
           ),
           GoRoute(
-            path: '/parqueo/exit',
-            builder: (_, __) => BlocProvider(
-              create: (_) => getIt<ExitCubit>(),
-              child: const ExitPage(),
-            ),
-            redirect: (_, __) => _guard([AppConstants.roleAdminParqueo]),
-          ),
-          GoRoute(
             path: '/parqueo/visitor',
             builder: (_, __) => MultiBlocProvider(
               providers: [
@@ -346,7 +341,7 @@ GoRouter buildRouter() {
             path: '/user/denuncias',
             builder: (_, __) => BlocProvider(
               create: (_) => getIt<DenunciasCubit>(),
-              child: const DenunciasListPage(onlyMine: true),
+              child: const MyDenunciasPage(),
             ),
             redirect: (_, __) => _guard([AppConstants.roleUser]),
           ),
@@ -354,7 +349,7 @@ GoRouter buildRouter() {
             path: '/user/sanciones',
             builder: (_, __) => BlocProvider(
               create: (_) => getIt<SancionesCubit>(),
-              child: const SancionesPage(onlyMine: true),
+              child: const MySancionesPage(),
             ),
             redirect: (_, __) => _guard([AppConstants.roleUser]),
           ),

@@ -8,7 +8,6 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/empty_view.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
-import '../../../shared/widgets/section_header.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../../auth/logic/auth_state.dart';
 import '../logic/sanciones_cubit.dart';
@@ -17,9 +16,7 @@ import '../models/sancion.dart';
 import 'widgets/sancion_card.dart';
 
 class SancionesPage extends StatefulWidget {
-  final bool onlyMine;
-
-  const SancionesPage({super.key, this.onlyMine = false});
+  const SancionesPage({super.key});
 
   @override
   State<SancionesPage> createState() => _SancionesPageState();
@@ -31,16 +28,7 @@ class _SancionesPageState extends State<SancionesPage> {
   @override
   void initState() {
     super.initState();
-    _loadData();
-  }
-
-  void _loadData() {
-    final auth = context.read<AuthCubit>().state;
-    final userId = auth is AuthAuthenticated ? auth.user.usuarioId : null;
-    context.read<SancionesCubit>().load(
-          onlyMine: widget.onlyMine,
-          usuarioId: userId,
-        );
+    context.read<SancionesCubit>().loadAll();
   }
 
   Future<void> _resolveDialog(Sancion s) async {
@@ -69,19 +57,19 @@ class _SancionesPageState extends State<SancionesPage> {
             children: [
               Text(
                 'Resolver sanción #${s.sancionId}',
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: ctrl,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Detalle de resolución administrativa',
+                  labelText: 'Detalle de resolución',
                   hintText: 'Ej: Descargo aceptado / Multa cancelada...',
                 ),
                 validator: (v) => (v == null || v.trim().length < 5)
-                    ? 'Ingresa el detalle de resolución'
+                    ? 'Ingresa el detalle'
                     : null,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -90,12 +78,11 @@ class _SancionesPageState extends State<SancionesPage> {
                 icon: Icons.check_circle,
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
-                  final res = await context.read<SancionesCubit>().resolve(
-                        sancionId: s.sancionId,
-                        resolucion: ctrl.text.trim(),
-                        onlyMine: widget.onlyMine,
+                  await context.read<SancionesCubit>().resolve(
+                        s.sancionId,
+                        observacion: ctrl.text.trim(),
                       );
-                  if (ctx.mounted) Navigator.pop(ctx, res);
+                  if (ctx.mounted) Navigator.pop(ctx, true);
                 },
               ),
             ],
@@ -111,6 +98,7 @@ class _SancionesPageState extends State<SancionesPage> {
           backgroundColor: AppColors.success,
         ),
       );
+      context.read<SancionesCubit>().loadAll();
     }
   }
 
@@ -120,73 +108,84 @@ class _SancionesPageState extends State<SancionesPage> {
     final isAdmin = auth is AuthAuthenticated &&
         auth.user.rol == AppConstants.roleAdminSistema;
 
-    return BlocBuilder<SancionesCubit, SancionesState>(
-      builder: (context, state) {
-        if (state is SancionesLoading) {
-          return const LoadingIndicator(message: 'Cargando sanciones...');
-        }
-        if (state is SancionesError) {
-          return ErrorView(message: state.message, onRetry: _loadData);
-        }
-        if (state is SancionesLoaded) {
-          final q = _query.trim().toLowerCase();
-          final filtered = state.sanciones.where((s) {
-            return q.isEmpty ||
-                (s.placa?.toLowerCase().contains(q) ?? false) ||
-                s.tipoSancion.toLowerCase().contains(q) ||
-                s.motivo.toLowerCase().contains(q) ||
-                (s.usuarioNombre?.toLowerCase().contains(q) ?? false);
-          }).toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Sanciones'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => context.read<SancionesCubit>().loadAll(),
+          ),
+        ],
+      ),
+      body: BlocBuilder<SancionesCubit, SancionesState>(
+        builder: (context, state) {
+          if (state is SancionesLoading) {
+            return const LoadingIndicator(message: 'Cargando sanciones...');
+          }
+          if (state is SancionesError) {
+            return ErrorView(
+              message: state.message,
+              onRetry: () => context.read<SancionesCubit>().loadAll(),
+            );
+          }
+          if (state is SancionesLoaded) {
+            final q = _query.trim().toLowerCase();
+            final filtered = state.sanciones.where((s) {
+              if (q.isEmpty) return true;
+              return s.tipoSancion.toLowerCase().contains(q) ||
+                  (s.sancionado?.toLowerCase().contains(q) ?? false) ||
+                  (s.infraccionCodigo?.toLowerCase().contains(q) ?? false);
+            }).toList();
 
-          return RefreshIndicator(
-            onRefresh: () async => _loadData(),
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                SectionHeader(
-                  title: widget.onlyMine
-                      ? 'Mis Sanciones'
-                      : 'Sanciones y Reincidencias',
-                  subtitle:
-                      'Flujo: Amonestación → Reincidencia → Suspensión / Retiro',
-                  trailing: IconButton(
-                    icon: const Icon(Icons.refresh),
-                    onPressed: _loadData,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Buscar al instante por placa, tipo o motivo...',
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                if (filtered.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48),
-                    child: EmptyView(
-                      message: 'No hay sanciones registradas',
-                      icon: Icons.gavel_outlined,
-                    ),
-                  )
-                else
-                  ...filtered.map(
-                    (s) => Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: SancionCard(
-                        sancion: s,
-                        onResolve: isAdmin ? () => _resolveDialog(s) : null,
+            return RefreshIndicator(
+              onRefresh: () async =>
+                  context.read<SancionesCubit>().loadAll(),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        hintText: 'Buscar por tipo, sancionado o inciso...',
+                        prefixIcon: Icon(Icons.search),
                       ),
+                      onChanged: (v) => setState(() => _query = v),
                     ),
                   ),
-              ],
-            ),
-          );
-        }
-        return const SizedBox.shrink();
-      },
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? const EmptyView(
+                            message: 'No hay sanciones registradas',
+                            icon: Icons.gavel_outlined,
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              0,
+                              AppSpacing.lg,
+                              AppSpacing.lg,
+                            ),
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: AppSpacing.md),
+                            itemBuilder: (_, i) => GestureDetector(
+                              onTap: isAdmin && filtered[i].activa
+                                  ? () => _resolveDialog(filtered[i])
+                                  : null,
+                              child: SancionCard(
+                                sancion: filtered[i],
+                              ),
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
     );
   }
 }

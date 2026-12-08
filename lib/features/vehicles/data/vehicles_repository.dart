@@ -11,8 +11,26 @@ class VehiclesRepository {
   VehiclesRepository(this.api, this.client);
 
   Future<List<Vehicle>> getAll() async {
-    final list = await api.getAll();
-    return list.map(Vehicle.fromJson).toList();
+    try {
+      final list = await api.getAll();
+      return list.map(Vehicle.fromJson).toList();
+    } catch (_) {
+      // Fallback si GET /vehicles aún no existe en backend: agregar vehículos por usuario
+      final usersRes = await client.get(ApiEndpoints.users);
+      if (usersRes.data is! List) return [];
+      final users = (usersRes.data as List).cast<Map<String, dynamic>>();
+      final futures = users.map((u) async {
+        final id = u['UsuarioID'];
+        if (id is! int) return <Vehicle>[];
+        try {
+          return await byUser(id);
+        } catch (_) {
+          return <Vehicle>[];
+        }
+      });
+      final nested = await Future.wait(futures);
+      return nested.expand((e) => e).toList();
+    }
   }
 
   Future<List<Vehicle>> byUser(int usuarioId) async {
@@ -22,7 +40,9 @@ class VehiclesRepository {
     for (final v in vehicles) {
       if (v.fotoUrl == null || v.fotoUrl!.isEmpty) {
         final localPhoto = await LocalStorage.instance
-            .getString('${StorageKeys.localVehiclePhotos}_${v.vehiculoId}');
+                .getString('${StorageKeys.localVehiclePhotos}_${v.vehiculoId}') ??
+            await LocalStorage.instance
+                .getString('local_vehicle_plate_${v.placa.toUpperCase()}');
         if (localPhoto != null && localPhoto.isNotEmpty) {
           result.add(Vehicle(
             vehiculoId: v.vehiculoId,
@@ -66,22 +86,26 @@ class VehiclesRepository {
     required String color,
     String? fotoUrl,
   }) async {
+    final cleanCi = ci.trim();
     int? usuarioId;
-    try {
-      final usersRes = await client.get(ApiEndpoints.users);
-      if (usersRes.data is List) {
-        for (final item in (usersRes.data as List)) {
-          if (item is Map && (item['CI']?.toString().trim() ?? '') == ci.trim()) {
-            usuarioId = item['UsuarioID'] as int?;
-            break;
-          }
+    final usersRes = await client.get(ApiEndpoints.users);
+    if (usersRes.data is List) {
+      for (final item in (usersRes.data as List)) {
+        if (item is Map &&
+            (item['CI'] ?? item['ci'] ?? '').toString().trim() == cleanCi) {
+          usuarioId = item['UsuarioID'] as int?;
+          break;
         }
       }
-    } catch (_) {}
+    }
+
+    if (usuarioId == null) {
+      throw Exception('No existe ningún usuario registrado con el CI $cleanCi');
+    }
 
     final res = await api.create({
-      'ci': ci.trim(),
-      if (usuarioId != null) 'usuarioId': usuarioId,
+      'ci': cleanCi,
+      'usuarioId': usuarioId,
       'tipoVehiculoId': tipoVehiculoId,
       'placa': placa.trim().toUpperCase(),
       'marca': marca.trim(),
@@ -92,12 +116,22 @@ class VehiclesRepository {
     return res['VehiculoID'] ?? 0;
   }
 
-  Future<void> uploadPhoto(int vehiculoId, String fotoUrl) async {
+  Future<void> uploadPhoto(
+    int vehiculoId,
+    String fotoUrl, {
+    String? placa,
+  }) async {
     await LocalStorage.instance
         .setString('${StorageKeys.localVehiclePhotos}_$vehiculoId', fotoUrl);
+    if (placa != null && placa.isNotEmpty) {
+      await LocalStorage.instance
+          .setString('local_vehicle_plate_${placa.toUpperCase()}', fotoUrl);
+    }
     try {
       await api.updatePhoto(vehiculoId, fotoUrl);
-    } catch (_) {}
+    } catch (_) {
+      // Mantiene respaldo local en dispositivo si el backend aún no expone el endpoint
+    }
   }
 
   Future<void> toggleStatus(int vehiculoId, bool activo) =>

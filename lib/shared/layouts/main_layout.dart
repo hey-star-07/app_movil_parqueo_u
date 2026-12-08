@@ -290,14 +290,13 @@ class _MainLayoutState extends State<MainLayout> {
               shortLabel: 'Inicio'),
           _MenuItem('Ingreso', Icons.login, '/parqueo/entry',
               shortLabel: 'Ingreso'),
-          _MenuItem('Salida', Icons.logout, '/parqueo/exit',
-              shortLabel: 'Salida'),
           _MenuItem('Dentro', Icons.local_parking, '/parqueo/inside',
               shortLabel: 'Dentro'),
           _MenuItem(
-              'Visitante', Icons.person_add_outlined, '/parqueo/visitor'),
+              'Disponibilidad', Icons.grid_view_outlined, '/parqueo/areas',
+              shortLabel: 'Áreas'),
           _MenuItem(
-              'Disponibilidad', Icons.grid_view_outlined, '/parqueo/areas'),
+              'Visitante', Icons.person_add_outlined, '/parqueo/visitor'),
           _MenuItem('Buscar Vehículo', Icons.search, '/parqueo/vehicles'),
           _MenuItem(
               'Validar Roseta', Icons.fact_check_outlined, '/parqueo/validate'),
@@ -327,8 +326,8 @@ class _MainLayoutState extends State<MainLayout> {
               shortLabel: 'Vehículo'),
           _MenuItem('Disponibilidad', Icons.grid_view_outlined, '/user/areas',
               shortLabel: 'Áreas'),
-          _MenuItem('Mi Historial', Icons.history, '/user/history'),
-          _MenuItem('Mis Denuncias', Icons.report_outlined, '/user/denuncias'),
+          _MenuItem('Mis Denuncias', Icons.report, '/user/denuncias'),   // ← nuevo
+          _MenuItem('Mis Sanciones', Icons.gavel, '/user/sanciones'), 
           _MenuItem('Mis Sanciones', Icons.gavel_outlined, '/user/sanciones'),
         ];
     }

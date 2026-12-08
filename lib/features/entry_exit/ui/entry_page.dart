@@ -75,7 +75,6 @@ class _EntryPageState extends State<EntryPage> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     context.read<EntryCubit>().validatePlate(_placaCtrl.text.trim());
-    context.read<AreasCubit>().load();
   }
 
   Future<void> _reportIrregularity(String placa) async {

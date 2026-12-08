@@ -41,9 +41,9 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 75,
+        maxWidth: 720,
+        maxHeight: 720,
+        imageQuality: 60,
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();

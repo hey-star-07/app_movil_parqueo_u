@@ -7,35 +7,32 @@ class SancionesCubit extends Cubit<SancionesState> {
   final SancionesRepository repository;
   SancionesCubit(this.repository) : super(SancionesInitial());
 
-  Future<void> load({
-    bool onlyMine = false,
-    int? usuarioId,
-    List<String> placas = const [],
-  }) async {
+  Future<void> loadMine() async {
     emit(SancionesLoading());
     try {
-      final list = onlyMine
-          ? await repository.getMine(usuarioId: usuarioId, placas: placas)
-          : await repository.getAll();
+      final list = await repository.getMine();
       emit(SancionesLoaded(list));
     } catch (e) {
       emit(SancionesError(_mapError(e)));
     }
   }
 
-  Future<bool> resolve({
-    required int sancionId,
-    required String resolucion,
-    bool onlyMine = false,
-    int? usuarioId,
-  }) async {
+  Future<void> loadAll() async {
+    emit(SancionesLoading());
     try {
-      await repository.resolve(sancionId, resolucion);
-      await load(onlyMine: onlyMine, usuarioId: usuarioId);
-      return true;
+      final list = await repository.getAll();
+      emit(SancionesLoaded(list));
     } catch (e) {
       emit(SancionesError(_mapError(e)));
-      return false;
+    }
+  }
+
+  Future<void> resolve(int id, {String? observacion}) async {
+    try {
+      await repository.resolve(id, observacion: observacion);
+      emit(SancionResolved(id));
+    } catch (e) {
+      emit(SancionesError(_mapError(e)));
     }
   }
 
@@ -44,6 +41,7 @@ class SancionesCubit extends Cubit<SancionesState> {
     if (msg.contains('SocketException') || msg.contains('Connection')) {
       return 'No se pudo conectar al servidor';
     }
-    return msg.replaceFirst('Exception: ', '');
+    if (msg.contains('403')) return 'No autorizado para este recurso';
+    return 'Error: $msg';
   }
 }

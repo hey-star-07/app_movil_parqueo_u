@@ -53,7 +53,7 @@ class _UserFormPageState extends State<UserFormPage> {
         return 2;
       case AppConstants.tipoAdministrativo:
         return 3;
-      default: // Autoridad, Decano, Jefe, Director de Carrera
+      default:
         return 4;
     }
   }
@@ -93,12 +93,13 @@ class _UserFormPageState extends State<UserFormPage> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _saving = true);
-    await context.read<UsersCubit>().create(
+    final ok = await context.read<UsersCubit>().create(
           nombre: _nombreCtrl.text.trim(),
           apellido: _apellidoCtrl.text.trim(),
           ci: _ciCtrl.text.trim(),
           correo: _correoCtrl.text.trim(),
-          password: _esRolUser ? 'umsaUser#${_ciCtrl.text.trim()}' : _passCtrl.text,
+          password:
+              _esRolUser ? 'umsaUser#${_ciCtrl.text.trim()}' : _passCtrl.text,
           rolId: _rolId,
           listaBlancaId: _listaBlancaId,
           estadoId: _estadoId,
@@ -113,18 +114,25 @@ class _UserFormPageState extends State<UserFormPage> {
 
     if (!mounted) return;
     setState(() => _saving = false);
-    final state = context.read<UsersCubit>().state;
-    if (state is UserCreated) {
+
+    if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Usuario creado correctamente'),
+          content: Text('Usuario registrado correctamente'),
           backgroundColor: AppColors.success,
         ),
       );
-      context.pop();
-    } else if (state is UsersError) {
+      if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go('/admin/users');
+      }
+    } else {
+      final state = context.read<UsersCubit>().state;
+      final msg =
+          state is UsersError ? state.message : 'No se pudo crear el usuario';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.message), backgroundColor: AppColors.error),
+        SnackBar(content: Text(msg), backgroundColor: AppColors.error),
       );
     }
   }
@@ -145,7 +153,8 @@ class _UserFormPageState extends State<UserFormPage> {
                 prefixIcon: Icon(Icons.admin_panel_settings_outlined),
               ),
               items: const [
-                DropdownMenuItem(value: 2, child: Text('USER (Usuario del parqueo)')),
+                DropdownMenuItem(
+                    value: 2, child: Text('USER (Usuario del parqueo)')),
                 DropdownMenuItem(value: 3, child: Text('ADMIN_PARQUEO')),
                 DropdownMenuItem(value: 4, child: Text('SEGURIDAD')),
                 DropdownMenuItem(value: 1, child: Text('ADMIN_SISTEMA')),
@@ -191,11 +200,12 @@ class _UserFormPageState extends State<UserFormPage> {
             ),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
-              label: 'Correo institucional *',
+              label: 'Correo institucional (@umsa.bo) *',
+              hint: 'usuario@umsa.bo',
               controller: _correoCtrl,
               keyboardType: TextInputType.emailAddress,
               prefixIcon: Icons.email_outlined,
-              validator: Validators.email,
+              validator: Validators.umsaEmail,
               inputFormatters: [
                 AppInputFormatters.email,
                 AppInputFormatters.maxLength(150),
@@ -216,7 +226,6 @@ class _UserFormPageState extends State<UserFormPage> {
                   setState(() => _cargo = v ?? AppConstants.tipoEstudiante),
             ),
 
-            // Campos específicos del rol USER (sin contraseña)
             if (_esRolUser) ...[
               const SizedBox(height: AppSpacing.lg),
               const Text(
@@ -230,12 +239,14 @@ class _UserFormPageState extends State<UserFormPage> {
               const SizedBox(height: AppSpacing.md),
               AppTextField(
                 label: 'Número de licencia de conducir *',
+                hint: 'Solo números',
                 controller: _licenciaCtrl,
+                keyboardType: TextInputType.number,
                 prefixIcon: Icons.credit_card_outlined,
                 validator: Validators.licencia,
                 inputFormatters: [
                   AppInputFormatters.licencia,
-                  AppInputFormatters.maxLength(20),
+                  AppInputFormatters.maxLength(15),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
@@ -248,7 +259,8 @@ class _UserFormPageState extends State<UserFormPage> {
                 items: AppConstants.areasCodigos
                     .map((a) => DropdownMenuItem(
                           value: a,
-                          child: Text(a == 'SP' ? 'Segundo Patio (SP)' : 'Área $a'),
+                          child:
+                              Text(a == 'SP' ? 'Segundo Patio (SP)' : 'Área $a'),
                         ))
                     .toList(),
                 onChanged: (v) => setState(() => _areaCodigo = v ?? 'C'),
@@ -263,7 +275,8 @@ class _UserFormPageState extends State<UserFormPage> {
                 items: const [
                   DropdownMenuItem(value: 'VIGENTE', child: Text('VIGENTE')),
                   DropdownMenuItem(value: 'VENCIDA', child: Text('VENCIDA')),
-                  DropdownMenuItem(value: 'SUSPENDIDA', child: Text('SUSPENDIDA')),
+                  DropdownMenuItem(
+                      value: 'SUSPENDIDA', child: Text('SUSPENDIDA')),
                   DropdownMenuItem(value: 'RETIRADA', child: Text('RETIRADA')),
                 ],
                 onChanged: (v) =>
@@ -309,7 +322,6 @@ class _UserFormPageState extends State<UserFormPage> {
                 ),
               ),
             ] else ...[
-              // Contraseña solo para roles administrativos / seguridad
               const SizedBox(height: AppSpacing.md),
               AppTextField(
                 label: 'Contraseña *',

@@ -17,7 +17,7 @@ class UsersCubit extends Cubit<UsersState> {
     }
   }
 
-  Future<void> create({
+  Future<bool> create({
     required String nombre,
     required String apellido,
     required String ci,
@@ -53,9 +53,10 @@ class UsersCubit extends Cubit<UsersState> {
         licencia: licencia,
       );
       emit(UserCreated(id));
-      await load();
+      return true;
     } catch (e) {
       emit(UsersError(_mapError(e)));
+      return false;
     }
   }
 
@@ -73,6 +74,6 @@ class UsersCubit extends Cubit<UsersState> {
     if (msg.contains('SocketException') || msg.contains('Connection')) {
       return 'No se pudo conectar al servidor';
     }
-    return 'Error: $msg';
+    return msg.replaceFirst('Exception: ', '');
   }
 }

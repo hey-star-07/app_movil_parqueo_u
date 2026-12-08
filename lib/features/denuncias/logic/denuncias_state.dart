@@ -9,17 +9,20 @@ abstract class DenunciasState extends Equatable {
 }
 
 class DenunciasInitial extends DenunciasState {}
-
 class DenunciasLoading extends DenunciasState {}
 
 class DenunciasLoaded extends DenunciasState {
   final List<Denuncia> denuncias;
-  final List<TipoInfraccion> tipos;
-
-  const DenunciasLoaded(this.denuncias, {this.tipos = const []});
-
+  const DenunciasLoaded(this.denuncias);
   @override
-  List<Object?> get props => [denuncias, tipos];
+  List<Object?> get props => [denuncias];
+}
+
+class TiposInfraccionLoaded extends DenunciasState {
+  final List<TipoInfraccion> tipos;
+  const TiposInfraccionLoaded(this.tipos);
+  @override
+  List<Object?> get props => [tipos];
 }
 
 class DenunciaCreated extends DenunciasState {

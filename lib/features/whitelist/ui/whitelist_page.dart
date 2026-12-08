@@ -38,7 +38,7 @@ class _WhitelistPageState extends State<WhitelistPage> {
     int rolId = 2; // USER
     int tipoUsuarioId = 1; // Docente
 
-    final added = await showModalBottomSheet<bool>(
+    final errorMsg = await showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -65,17 +65,17 @@ class _WhitelistPageState extends State<WhitelistPage> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Solo los correos registrados aquí pueden iniciar sesión en el sistema.',
+                  'El correo debe terminar obligatoriamente en @umsa.bo.',
                   style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
-                  label: 'Correo institucional',
+                  label: 'Correo institucional (@umsa.bo) *',
                   hint: 'nombre@umsa.bo',
                   controller: correoCtrl,
                   keyboardType: TextInputType.emailAddress,
                   prefixIcon: Icons.email_outlined,
-                  validator: Validators.email,
+                  validator: Validators.umsaEmail,
                   inputFormatters: [
                     AppInputFormatters.email,
                     AppInputFormatters.maxLength(150),
@@ -114,12 +114,12 @@ class _WhitelistPageState extends State<WhitelistPage> {
                   icon: Icons.check_circle_outline,
                   onPressed: () async {
                     if (!formKey.currentState!.validate()) return;
-                    final ok = await context.read<WhitelistCubit>().add(
+                    final err = await context.read<WhitelistCubit>().add(
                           correo: correoCtrl.text.trim(),
                           rolId: rolId,
                           tipoUsuarioId: tipoUsuarioId,
                         );
-                    if (ctx.mounted) Navigator.pop(ctx, ok);
+                    if (ctx.mounted) Navigator.pop(ctx, err ?? 'OK');
                   },
                 ),
               ],
@@ -129,12 +129,42 @@ class _WhitelistPageState extends State<WhitelistPage> {
       ),
     );
 
-    if (added == true && mounted) {
+    if (!mounted || errorMsg == null) return;
+    if (errorMsg == 'OK') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Usuario agregado a la Lista de Usuarios Autorizados'),
           backgroundColor: AppColors.success,
         ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMsg), backgroundColor: AppColors.error),
+      );
+    }
+  }
+
+  Future<void> _deleteEntry(int id, String correo) async {
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Quitar autorización',
+      message:
+          '¿Seguro que deseas remover "$correo" de los usuarios autorizados?',
+      confirmLabel: 'Eliminar',
+    );
+    if (!ok || !mounted) return;
+    final err = await context.read<WhitelistCubit>().remove(id);
+    if (!mounted) return;
+    if (err == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Correo $correo eliminado'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err), backgroundColor: AppColors.error),
       );
     }
   }
@@ -206,20 +236,8 @@ class _WhitelistPageState extends State<WhitelistPage> {
                           padding: const EdgeInsets.only(bottom: AppSpacing.md),
                           child: EmailTile(
                             entry: e,
-                            onDelete: () async {
-                              final ok = await ConfirmDialog.show(
-                                context,
-                                title: 'Quitar autorización',
-                                message:
-                                    '¿Seguro que deseas remover "${e.correo}" de los usuarios autorizados?',
-                                confirmLabel: 'Eliminar',
-                              );
-                              if (ok && context.mounted) {
-                                context
-                                    .read<WhitelistCubit>()
-                                    .remove(e.listaBlancaId);
-                              }
-                            },
+                            onDelete: () =>
+                                _deleteEntry(e.listaBlancaId, e.correo),
                           ),
                         ),
                       ),

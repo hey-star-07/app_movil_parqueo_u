@@ -1,78 +1,64 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../data/denuncias_repository.dart';
-import '../models/tipo_infraccion.dart';
 import 'denuncias_state.dart';
 
 class DenunciasCubit extends Cubit<DenunciasState> {
   final DenunciasRepository repository;
-  List<TipoInfraccion> _tipos = TipoInfraccion.catalogoOficial;
-
   DenunciasCubit(this.repository) : super(DenunciasInitial());
 
-  List<TipoInfraccion> get tipos => _tipos;
-
-  Future<void> load({
-    bool onlyMine = false,
-    int? usuarioId,
-    List<String> placas = const [],
-  }) async {
+  /// USER: carga solo sus denuncias.
+  Future<void> loadMine() async {
     emit(DenunciasLoading());
     try {
-      _tipos = await repository.getTipos();
-      final list = onlyMine
-          ? await repository.getMine(usuarioId: usuarioId, placas: placas)
-          : await repository.getAll();
-      emit(DenunciasLoaded(list, tipos: _tipos));
+      final list = await repository.getMine();
+      emit(DenunciasLoaded(list));
+    } catch (e) {
+      emit(DenunciasError(_mapError(e)));
+    }
+  }
+
+  /// ADMIN/Seguridad: carga todas.
+  Future<void> loadAll() async {
+    emit(DenunciasLoading());
+    try {
+      final list = await repository.getAll();
+      emit(DenunciasLoaded(list));
     } catch (e) {
       emit(DenunciasError(_mapError(e)));
     }
   }
 
   Future<void> loadTipos() async {
-    _tipos = await repository.getTipos();
-  }
-
-  Future<void> create({
-    required String placa,
-    required int tipoInfraccionId,
-    required String codigoInfraccion,
-    required String descripcion,
-    required int reportadoPor,
-    String? fotoUrl,
-    String? ubicacion,
-  }) async {
-    emit(DenunciasLoading());
     try {
-      final id = await repository.create(
-        placa: placa,
-        tipoInfraccionId: tipoInfraccionId,
-        codigoInfraccion: codigoInfraccion,
-        descripcion: descripcion,
-        reportadoPor: reportadoPor,
-        fotoUrl: fotoUrl,
-        ubicacion: ubicacion,
-      );
-      emit(DenunciaCreated(id));
+      final list = await repository.getTipos();
+      emit(TiposInfraccionLoaded(list));
     } catch (e) {
       emit(DenunciasError(_mapError(e)));
     }
   }
 
-  Future<bool> submitDescargo({
-    required int denunciaId,
-    required String descargo,
-    bool onlyMine = true,
-    int? usuarioId,
-    List<String> placas = const [],
+  Future<void> create({
+    required int tipoInfraccionId,
+    required String descripcion,
+    int? vehiculoId,
+    double? latitud,
+    double? longitud,
+    bool esTransferencia = false,
   }) async {
+    emit(DenunciasLoading());
     try {
-      await repository.submitDescargo(denunciaId, descargo);
-      await load(onlyMine: onlyMine, usuarioId: usuarioId, placas: placas);
-      return true;
+      final id = await repository.create(
+        tipoInfraccionId: tipoInfraccionId,
+        descripcion: descripcion,
+        vehiculoId: vehiculoId,
+        latitud: latitud,
+        longitud: longitud,
+        esTransferencia: esTransferencia,
+      );
+      emit(DenunciaCreated(id));
     } catch (e) {
       emit(DenunciasError(_mapError(e)));
-      return false;
     }
   }
 
@@ -81,6 +67,7 @@ class DenunciasCubit extends Cubit<DenunciasState> {
     if (msg.contains('SocketException') || msg.contains('Connection')) {
       return 'No se pudo conectar al servidor';
     }
-    return msg.replaceFirst('Exception: ', '');
+    if (msg.contains('403')) return 'No autorizado para este recurso';
+    return 'Error: $msg';
   }
 }

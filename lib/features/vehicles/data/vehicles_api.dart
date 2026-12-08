@@ -30,10 +30,26 @@ class VehiclesApi {
   }
 
   Future<void> updatePhoto(int vehiculoId, String fotoUrl) async {
-    await client.put(
-      ApiEndpoints.vehiclePhoto(vehiculoId),
-      data: {'fotoUrl': fotoUrl},
-    );
+    try {
+      await client.put(
+        ApiEndpoints.vehiclePhoto(vehiculoId),
+        data: {'fotoUrl': fotoUrl},
+      );
+      return;
+    } catch (_) {
+      try {
+        await client.put(
+          ApiEndpoints.vehicleById(vehiculoId),
+          data: {'fotoUrl': fotoUrl},
+        );
+        return;
+      } catch (_) {
+        await client.patch(
+          ApiEndpoints.vehicleById(vehiculoId),
+          data: {'fotoUrl': fotoUrl},
+        );
+      }
+    }
   }
 
   Future<void> toggleStatus(int vehiculoId, bool activo) async {

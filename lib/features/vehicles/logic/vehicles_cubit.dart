@@ -71,9 +71,10 @@ class VehiclesCubit extends Cubit<VehiclesState> {
     required int vehiculoId,
     required int usuarioId,
     required String fotoUrl,
+    String? placa,
   }) async {
     try {
-      await repository.uploadPhoto(vehiculoId, fotoUrl);
+      await repository.uploadPhoto(vehiculoId, fotoUrl, placa: placa);
       await loadByUser(usuarioId);
     } catch (e) {
       emit(VehiclesError(_mapError(e)));

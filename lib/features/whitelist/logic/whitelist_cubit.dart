@@ -17,7 +17,7 @@ class WhitelistCubit extends Cubit<WhitelistState> {
     }
   }
 
-  Future<bool> add({
+  Future<String?> add({
     required String correo,
     int? rolId,
     int? tipoUsuarioId,
@@ -29,19 +29,26 @@ class WhitelistCubit extends Cubit<WhitelistState> {
         tipoUsuarioId: tipoUsuarioId,
       );
       await load();
-      return true;
+      return null;
     } catch (e) {
-      emit(WhitelistError(_mapError(e)));
-      return false;
+      return _mapError(e);
     }
   }
 
-  Future<void> remove(int id) async {
+  Future<String?> remove(int id) async {
     try {
       await repository.remove(id);
-      await load();
+      final current = state;
+      if (current is WhitelistLoaded) {
+        emit(WhitelistLoaded(
+          current.entries.where((e) => e.listaBlancaId != id).toList(),
+        ));
+      } else {
+        await load();
+      }
+      return null;
     } catch (e) {
-      emit(WhitelistError(_mapError(e)));
+      return _mapError(e);
     }
   }
 

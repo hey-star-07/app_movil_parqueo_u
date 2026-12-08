@@ -181,12 +181,14 @@ class _VisitorFormPageState extends State<VisitorFormPage> {
               const SizedBox(height: AppSpacing.md),
               AppTextField(
                 label: 'Número de licencia de conducir *',
+                hint: 'Solo números',
                 controller: _licenciaCtrl,
+                keyboardType: TextInputType.number,
                 prefixIcon: Icons.credit_card_outlined,
                 validator: Validators.licencia,
                 inputFormatters: [
                   AppInputFormatters.licencia,
-                  AppInputFormatters.maxLength(20),
+                  AppInputFormatters.maxLength(15),
                 ],
                 textInputAction: TextInputAction.next,
               ),

@@ -8,7 +8,6 @@ abstract class SancionesState extends Equatable {
 }
 
 class SancionesInitial extends SancionesState {}
-
 class SancionesLoading extends SancionesState {}
 
 class SancionesLoaded extends SancionesState {
@@ -16,6 +15,13 @@ class SancionesLoaded extends SancionesState {
   const SancionesLoaded(this.sanciones);
   @override
   List<Object?> get props => [sanciones];
+}
+
+class SancionResolved extends SancionesState {
+  final int sancionId;
+  const SancionResolved(this.sancionId);
+  @override
+  List<Object?> get props => [sancionId];
 }
 
 class SancionesError extends SancionesState {

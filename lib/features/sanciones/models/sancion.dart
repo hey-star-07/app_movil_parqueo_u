@@ -2,52 +2,41 @@ import 'package:equatable/equatable.dart';
 
 class Sancion extends Equatable {
   final int sancionId;
-  final int? denunciaId;
-  final int? usuarioId;
-  final String? usuarioNombre;
-  final String? placa;
-  final String tipoSancion; // AMONESTACION_ESCRITA, SUSPENSION_TEMPORAL, RETIRO_ROSETA, etc.
-  final String motivo;
-  final bool esReincidencia;
-  final String estado; // ACTIVA, RESUELTA
-  final String? resolucion;
-  final DateTime? fechaInicio;
-  final DateTime? fechaFin;
+  final String tipoSancion;
+  final String? tipoSancionDescripcion;
+  final DateTime? fechaSancion;
+  final DateTime? fechaResolucion;
+  final String? observacion;
+  final bool activa;
+  final String? infraccionCodigo;
+  final String? infraccionDescripcion;
+  final String? sancionado;
 
   const Sancion({
     required this.sancionId,
-    this.denunciaId,
-    this.usuarioId,
-    this.usuarioNombre,
-    this.placa,
     required this.tipoSancion,
-    required this.motivo,
-    this.esReincidencia = false,
-    required this.estado,
-    this.resolucion,
-    this.fechaInicio,
-    this.fechaFin,
+    this.tipoSancionDescripcion,
+    this.fechaSancion,
+    this.fechaResolucion,
+    this.observacion,
+    required this.activa,
+    this.infraccionCodigo,
+    this.infraccionDescripcion,
+    this.sancionado,
   });
-
-  bool get activa => estado.toUpperCase() == 'ACTIVA';
 
   factory Sancion.fromJson(Map<String, dynamic> json) {
     return Sancion(
-      sancionId: json['SancionID'] ?? json['sancionId'] ?? 0,
-      denunciaId: json['DenunciaID'] ?? json['denunciaId'],
-      usuarioId: json['UsuarioID'] ?? json['usuarioId'],
-      usuarioNombre: json['UsuarioNombre'] ?? json['Propietario'],
-      placa: json['Placa'] ?? json['placa'],
-      tipoSancion:
-          (json['TipoSancion'] ?? json['tipoSancion'] ?? 'AMONESTACION_ESCRITA')
-              .toString(),
-      motivo: (json['Motivo'] ?? json['motivo'] ?? '').toString(),
-      esReincidencia:
-          json['EsReincidencia'] == true || json['EsReincidencia'] == 1,
-      estado: (json['Estado'] ?? 'ACTIVA').toString(),
-      resolucion: json['Resolucion'] ?? json['resolucion'],
-      fechaInicio: _parseDate(json['FechaInicio'] ?? json['FechaCreacion']),
-      fechaFin: _parseDate(json['FechaFin']),
+      sancionId: json['SancionID'] ?? 0,
+      tipoSancion: json['TipoSancion'] ?? '',
+      tipoSancionDescripcion: json['TipoSancionDescripcion'],
+      fechaSancion: _parseDate(json['FechaSancion']),
+      fechaResolucion: _parseDate(json['FechaResolucion']),
+      observacion: json['Observacion'],
+      activa: (json['Activa'] == 1) || json['Activa'] == true,
+      infraccionCodigo: json['InfraccionCodigo'],
+      infraccionDescripcion: json['InfraccionDescripcion'],
+      sancionado: json['Sancionado'],
     );
   }
 
@@ -60,15 +49,14 @@ class Sancion extends Equatable {
   @override
   List<Object?> get props => [
         sancionId,
-        denunciaId,
-        usuarioId,
-        placa,
         tipoSancion,
-        motivo,
-        esReincidencia,
-        estado,
-        resolucion,
-        fechaInicio,
-        fechaFin,
+        tipoSancionDescripcion,
+        fechaSancion,
+        fechaResolucion,
+        observacion,
+        activa,
+        infraccionCodigo,
+        infraccionDescripcion,
+        sancionado,
       ];
 }

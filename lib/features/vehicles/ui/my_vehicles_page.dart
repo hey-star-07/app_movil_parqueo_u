@@ -95,6 +95,7 @@ class _MyVehiclesPageState extends State<MyVehiclesPage> {
               vehiculoId: vehicle.vehiculoId,
               usuarioId: auth.user.usuarioId,
               fotoUrl: newPhoto!,
+              placa: vehicle.placa,
             );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

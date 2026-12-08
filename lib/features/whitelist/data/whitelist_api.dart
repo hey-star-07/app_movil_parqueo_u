@@ -19,7 +19,19 @@ class WhitelistApi {
   }
 
   Future<void> remove(int id) async {
-    await client.delete(ApiEndpoints.whitelistById(id));
+    try {
+      await client.delete(ApiEndpoints.whitelistById(id));
+    } catch (e) {
+      // Si el backend solo deshabilita por PUT /whitelist/:id o /estado
+      try {
+        await client.put(
+          ApiEndpoints.whitelistById(id),
+          data: {'activo': 0},
+        );
+      } catch (_) {
+        rethrow;
+      }
+    }
   }
 
   Future<void> toggle(int id, bool activo) async {

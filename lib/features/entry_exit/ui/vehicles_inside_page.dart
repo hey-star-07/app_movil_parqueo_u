@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/empty_view.dart';
 import '../../../shared/widgets/error_view.dart';
@@ -40,19 +41,24 @@ class _VehiclesInsidePageState extends State<VehiclesInsidePage> {
   }
 
   Future<void> _quickExit(String placa) async {
+    final ahora = DateTime.now();
     final ok = await ConfirmDialog.show(
       context,
       title: 'Confirmar salida',
-      message: '¿Registrar la salida del vehículo con placa $placa?',
+      message:
+          '¿Registrar la salida del vehículo con placa $placa a las ${DateFormatter.dateTime(ahora)}?',
       confirmLabel: 'Registrar salida',
     );
     if (!ok || !mounted) return;
     try {
-      await getIt<EntryExitRepository>().registerExit(placa);
+      await getIt<EntryExitRepository>()
+          .registerExit(placa, fechaHoraSalida: ahora);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Salida registrada para $placa'),
+          content: Text(
+            'Salida registrada para $placa (${DateFormatter.dateTime(ahora)})',
+          ),
           backgroundColor: AppColors.success,
         ),
       );

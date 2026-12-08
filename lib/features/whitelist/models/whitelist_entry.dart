@@ -27,7 +27,10 @@ class WhitelistEntry extends Equatable {
         : (estadoRaw == null || estadoRaw == 'ACTIVO');
 
     return WhitelistEntry(
-      listaBlancaId: json['ListaBlancaID'] ?? json['listaBlancaId'] ?? 0,
+      listaBlancaId: json['ListaBlancaID'] ??
+          json['listaBlancaId'] ??
+          json['id'] ??
+          0,
       correo: json['Correo'] ?? json['correo'] ?? '',
       rol: json['Rol'] ?? json['rol'],
       tipoUsuario: json['TipoUsuario'] ?? json['tipoUsuario'],

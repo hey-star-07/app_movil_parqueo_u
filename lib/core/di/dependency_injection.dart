@@ -52,6 +52,14 @@ import '../../features/notifications/data/notifications_api.dart';
 import '../../features/notifications/data/notifications_repository.dart';
 import '../../features/notifications/logic/notifications_cubit.dart';
 
+import '../../features/denuncias/data/denuncias_api.dart';
+import '../../features/denuncias/data/denuncias_repository.dart';
+import '../../features/denuncias/logic/denuncias_cubit.dart';
+
+import '../../features/sanciones/data/sanciones_api.dart';
+import '../../features/sanciones/data/sanciones_repository.dart';
+import '../../features/sanciones/logic/sanciones_cubit.dart';
+
 final GetIt getIt = GetIt.instance;
 
 Future<void> setupDependencies() async {
@@ -69,7 +77,9 @@ Future<void> setupDependencies() async {
 
   // Users
   getIt.registerLazySingleton<UsersApi>(() => UsersApi(getIt()));
-  getIt.registerLazySingleton<UsersRepository>(() => UsersRepository(getIt()));
+  getIt.registerLazySingleton<UsersRepository>(
+    () => UsersRepository(getIt(), getIt()),
+  );
   getIt.registerFactory<UsersCubit>(() => UsersCubit(getIt()));
 
   // Whitelist
@@ -110,16 +120,12 @@ Future<void> setupDependencies() async {
 
   // Denuncias
   getIt.registerLazySingleton<DenunciasApi>(() => DenunciasApi(getIt()));
-  getIt.registerLazySingleton<DenunciasRepository>(
-    () => DenunciasRepository(getIt(), getIt()),
-  );
+
   getIt.registerFactory<DenunciasCubit>(() => DenunciasCubit(getIt()));
 
   // Sanciones
   getIt.registerLazySingleton<SancionesApi>(() => SancionesApi(getIt()));
-  getIt.registerLazySingleton<SancionesRepository>(
-    () => SancionesRepository(getIt(), getIt()),
-  );
+
   getIt.registerFactory<SancionesCubit>(() => SancionesCubit(getIt()));
 
   // History
@@ -139,4 +145,16 @@ Future<void> setupDependencies() async {
   getIt.registerLazySingleton<NotificationsCubit>(
     () => NotificationsCubit(getIt()),
   );
+
+    // Denuncias
+  getIt.registerLazySingleton<DenunciasApi>(() => DenunciasApi(getIt()));
+  getIt.registerLazySingleton<DenunciasRepository>(
+      () => DenunciasRepository(getIt()));
+  getIt.registerFactory<DenunciasCubit>(() => DenunciasCubit(getIt()));
+
+  // Sanciones
+  getIt.registerLazySingleton<SancionesApi>(() => SancionesApi(getIt()));
+  getIt.registerLazySingleton<SancionesRepository>(
+      () => SancionesRepository(getIt()));
+  getIt.registerFactory<SancionesCubit>(() => SancionesCubit(getIt()));
 }

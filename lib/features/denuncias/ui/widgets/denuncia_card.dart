@@ -1,104 +1,86 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/date_formatter.dart';
-import '../../../../shared/widgets/plate_badge.dart';
-import '../../../../shared/widgets/status_pill.dart';
 import '../../models/denuncia.dart';
 
 class DenunciaCard extends StatelessWidget {
   final Denuncia denuncia;
-  final VoidCallback? onPresentarDescargo;
-  final VoidCallback? onAplicarSancion;
+  const DenunciaCard({super.key, required this.denuncia});
 
-  const DenunciaCard({
-    super.key,
-    required this.denuncia,
-    this.onPresentarDescargo,
-    this.onAplicarSancion,
-  });
-
-  Color get _statusColor {
-    if (denuncia.resuelta) return AppColors.success;
-    if (denuncia.conDescargo) return AppColors.info;
-    return AppColors.warning;
-  }
-
-  Widget? _buildFotoPreview(String? url) {
-    if (url == null || url.isEmpty) return null;
-    if (url.startsWith('data:image')) {
-      try {
-        final bytes = base64Decode(url.split(',').last);
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.memory(bytes,
-              height: 120, width: double.infinity, fit: BoxFit.cover),
-        );
-      } catch (_) {
-        return null;
-      }
+  Color get _estadoColor {
+    switch (denuncia.estado) {
+      case 'RESUELTA':
+        return AppColors.success;
+      case 'ANULADA':
+        return AppColors.textSecondary;
+      case 'EN_REVISION':
+        return AppColors.warning;
+      case 'APELADA':
+        return AppColors.info;
+      default:
+        return AppColors.error;
     }
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.network(
-          url,
-          height: 120,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-        ),
-      );
-    }
-    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final preview = _buildFotoPreview(denuncia.fotoUrl);
-
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(
-          color: denuncia.esReincidente
-              ? AppColors.error.withValues(alpha: 0.6)
-              : AppColors.borderLight,
-        ),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: AppColors.border, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              PlateBadge(placa: denuncia.placa),
-              const SizedBox(width: 8),
-              StatusPill(
-                label: 'Inciso ${denuncia.codigoInfraccion})',
-                color: AppColors.accent,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.error, width: 1),
+                ),
+                child: Text(
+                  'Infracción ${denuncia.infraccionCodigo ?? ''}',
+                  style: const TextStyle(
+                    color: AppColors.error,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               const Spacer(),
-              StatusPill(label: denuncia.estado, color: _statusColor),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _estadoColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: _estadoColor, width: 1),
+                ),
+                child: Text(
+                  denuncia.estado,
+                  style: TextStyle(
+                    color: _estadoColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
-          if (denuncia.esReincidente) ...[
-            const SizedBox(height: AppSpacing.sm),
-            const StatusPill(
-              label: 'REINCIDENTE · Alerta de suspensión/retiro',
-              color: AppColors.error,
-              icon: Icons.warning_amber_rounded,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           Text(
-            denuncia.tipoInfraccionNombre,
+            denuncia.tipoInfraccion,
             style: const TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
             ),
           ),
@@ -110,109 +92,52 @@ class DenunciaCard extends StatelessWidget {
               color: AppColors.textSecondary,
             ),
           ),
-          if (preview != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            preview,
-          ],
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: 12,
-            runSpacing: 6,
+          const SizedBox(height: AppSpacing.sm),
+          const Divider(height: 1),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
             children: [
-              if (denuncia.usuarioNombre != null &&
-                  denuncia.usuarioNombre!.isNotEmpty)
-                _meta(Icons.person_outline, denuncia.usuarioNombre!),
-              if (denuncia.ubicacion != null && denuncia.ubicacion!.isNotEmpty)
-                _meta(Icons.location_on_outlined, denuncia.ubicacion!),
-              if (denuncia.reportadoPorNombre != null &&
-                  denuncia.reportadoPorNombre!.isNotEmpty)
-                _meta(Icons.security, 'Por: ${denuncia.reportadoPorNombre}'),
-              if (denuncia.fechaCreacion != null)
-                _meta(
-                  Icons.calendar_today,
-                  DateFormatter.dateTime(denuncia.fechaCreacion),
+              if (denuncia.placa != null) ...[
+                const Icon(Icons.pin_outlined,
+                    size: 14, color: AppColors.textSecondary),
+                const SizedBox(width: 4),
+                Text(
+                  denuncia.placa!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
+                const SizedBox(width: 12),
+              ],
+              const Icon(Icons.calendar_today,
+                  size: 14, color: AppColors.textSecondary),
+              const SizedBox(width: 4),
+              Text(
+                DateFormatter.dateTime(denuncia.fechaDenuncia),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              if (denuncia.esTransferencia) ...[
+                const Spacer(),
+                const Icon(Icons.swap_horiz,
+                    size: 14, color: AppColors.warning),
+                const SizedBox(width: 4),
+                const Text(
+                  'Transferencia',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ],
           ),
-          if (denuncia.descargo != null && denuncia.descargo!.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: AppColors.info.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.info.withValues(alpha: 0.3)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Descargo del usuario:',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.info,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    denuncia.descargo!,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (onPresentarDescargo != null || onAplicarSancion != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            const Divider(height: 1),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (onPresentarDescargo != null &&
-                    (denuncia.descargo == null ||
-                        denuncia.descargo!.isEmpty) &&
-                    !denuncia.resuelta)
-                  TextButton.icon(
-                    onPressed: onPresentarDescargo,
-                    icon: const Icon(Icons.edit_note, size: 18),
-                    label: const Text('Presentar descargo'),
-                  ),
-                if (onAplicarSancion != null && !denuncia.resuelta)
-                  ElevatedButton.icon(
-                    onPressed: onAplicarSancion,
-                    icon: const Icon(Icons.gavel, size: 16),
-                    label: const Text('Resolver / Sancionar'),
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(160, 40),
-                    ),
-                  ),
-              ],
-            ),
-          ],
         ],
       ),
-    );
-  }
-
-  Widget _meta(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: AppColors.textSecondary),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

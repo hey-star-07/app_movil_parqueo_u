@@ -340,16 +340,16 @@ class _RoleHomePageState extends State<RoleHomePage> {
         return [
           _actionCard(context, 'Registrar Ingreso', 'Validar por placa',
               Icons.login, AppColors.success, '/parqueo/entry'),
-          _actionCard(context, 'Registrar Salida', 'Fecha, hora y -1 cupo',
-              Icons.logout, AppColors.primary, '/parqueo/exit'),
+          _actionCard(context, 'Vehículos Dentro', 'Control y salidas',
+              Icons.local_parking, AppColors.info, '/parqueo/inside'),
           _actionCard(context, 'Visitante', 'Pase temporal Área D',
               Icons.person_add, AppColors.secondary, '/parqueo/visitor'),
-          _actionCard(context, 'Vehículos Dentro', 'Salida rápida',
-              Icons.local_parking, AppColors.info, '/parqueo/inside'),
           _actionCard(context, 'Disponibilidad', 'Semáforo de áreas',
               Icons.grid_view, AppColors.warning, '/parqueo/areas'),
           _actionCard(context, 'Validar Roseta', 'Consulta rápida',
               Icons.fact_check, AppColors.primaryDark, '/parqueo/validate'),
+          _actionCard(context, 'Buscar Vehículo', 'Ver fichas',
+              Icons.search, AppColors.primary, '/parqueo/vehicles'),
         ];
       case AppConstants.roleSeguridad:
         return [
